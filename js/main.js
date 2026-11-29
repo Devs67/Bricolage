@@ -467,7 +467,7 @@
      Each visit counts once, however many pages are opened. A counter stays hidden if the service can't be reached. */
   const visits = $("#visits");
   if (visits) {
-    const key = location.hostname.endsWith("github.io") ? "visits" : "visits-test";
+    const key = /(github[.]io|bricolagebysis[.]com)$/.test(location.hostname) ? "visits" : "visits-test";
     // "today" is the date in India for every visitor, so the daily count starts again at midnight at school
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     const seen = (name) => { try { return sessionStorage.getItem(name); } catch { return null; } };

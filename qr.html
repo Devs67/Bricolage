@@ -15,7 +15,7 @@
     // Only scans of the live site are counted, not local testing.
     const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4AsqqtmYTbNVsz2iVX9F7Pt5xjaEbhGKn9CmbL6LHpPEP340_zGN/exec";
     const source = new URLSearchParams(location.search).get("src") || "qr";
-    const logged = location.hostname.endsWith("github.io")
+    const logged = /(github[.]io|bricolagebysis[.]com)$/.test(location.hostname)
       ? fetch(SUBMIT_URL, { method: "POST", body: JSON.stringify({ scan: source }), keepalive: true })
       : Promise.resolve();
     // Don't keep anyone waiting more than 1.5s if Google is slow.

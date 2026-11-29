@@ -18,7 +18,7 @@
 */
 
 // The email lives on the site, so any change pushed there is what gets sent.
-const PAGE = "https://devs67.github.io/Bricolage/email/launch.html";
+const PAGE = "https://bricolagebysis.com/email/launch.html";
 const SUBJECT = "Your project belongs on the wall.";
 const FROM_NAME = "Bricolage · SIS Design";
 
@@ -36,8 +36,8 @@ function emailHtml_() {
 // Shown only by mail apps that can't display the designed version
 const PLAIN =
   "Bricolage is SIS's new student design showcase, from MYP 1 to DP 2.\n" +
-  "Made it in your Design SA or on your own? Put it on the wall: https://devs67.github.io/Bricolage/submit.html\n" +
-  "See the projects: https://devs67.github.io/Bricolage/";
+  "Made it in your Design SA or on your own? Put it on the wall: https://bricolagebysis.com/submit.html\n" +
+  "See the projects: https://bricolagebysis.com/";
 
 function sendTest() {
   const me = Session.getActiveUser().getEmail();
