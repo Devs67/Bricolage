@@ -87,7 +87,7 @@
     // The live total on the page comes from the same counter service as the site's likes, which sends
     // every new high five to the pages that are open. If it's down, the total just doesn't show.
     // BEFORE is the high fives already in the sheet when this was added, from the first send to students.
-    const BEFORE = 9;
+    const BEFORE = 10;
     const counter = (action) => `https://abacus.jasoncameron.dev/${action}/bricolage-sis-design/${live ? "email-high-fives" : "email-high-fives-test"}`;
     const heading = document.querySelector("h1");
     const note = document.getElementById("note");
@@ -109,12 +109,11 @@
     };
     // A high five is added to the total only after the sheet has counted it
     async function liveCount(add) {
-      if (add) {
-        try {
-          const r = await fetch(counter("hit"), { keepalive: true });
-          if (r.ok) showCount((await r.json()).value);
-        } catch {}
-      }
+      try {
+        const r = await fetch(counter(add ? "hit" : "get"), { keepalive: true });
+        if (r.ok) showCount((await r.json()).value);
+        else if (r.status === 404) showCount(0); // none since this was added
+      } catch {}
       new EventSource(counter("stream")).onmessage = (e) => {
         try { showCount(JSON.parse(e.data).value); } catch {}
       };
