@@ -52,6 +52,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.scan) return reply(logScan(d.scan));
     if (d.action) return reply(social(d));
+    if (d.liveEmail) return reply(sendLive(d));
     if (d.website) return reply({ ok: true }); // hidden field only bots fill in
 
     const get = (k, max = 1500) => String(d[k] || "").trim().slice(0, max);
@@ -136,6 +137,91 @@ function setup() {
   const key = Utilities.getUuid();
   PropertiesService.getScriptProperties().setProperty("PHOTO_KEY", key);
   console.log("Photo key for Claude: " + key);
+}
+
+/* ===== "Your project is live" email =====
+  The daily Claude review sends { liveEmail: student's address, project: id, key } once a project
+  is on the site. The email is email/live.html from the site, filled in from the project's row in
+  the sheet, so nothing else can be sent this way, and only to school addresses.
+  To see it yourself first: pick "testLive" in the function menu at the top and click Run.
+*/
+const SITE = "https://bricolagebysis.com/";
+const PROJECTS_CSV = "https://docs.google.com/spreadsheets/d/1nfndCiDsoo7IYA96H_1E5rf7iFPwzxvn5BN9xu2u8PI/gviz/tq?tqx=out:csv&sheet=Projects";
+
+function sendLive(d) {
+  const key = PropertiesService.getScriptProperties().getProperty("PHOTO_KEY");
+  if (!key || d.key !== key) return { ok: false, error: "Not allowed" };
+  const to = String(d.liveEmail).trim();
+  if (!/^[^\s@,;]+@[^\s@,;]+$/.test(to) || !to.toLowerCase().endsWith("@" + SCHOOL_DOMAIN))
+    return { ok: false, error: "Not a school email" };
+  const projects = liveProjects(fetchText(PROJECTS_CSV));
+  const p = projects.find((x) => x.id === d.project);
+  if (!p) return { ok: false, error: "Project not on the site: " + d.project };
+  mailLive(to, p, projects);
+  return { ok: true };
+}
+
+// Sends the newest project's email to you.
+function testLive() {
+  const projects = liveProjects(fetchText(PROJECTS_CSV));
+  mailLive(Session.getEffectiveUser().getEmail(), projects[projects.length - 1], projects);
+}
+
+function mailLive(to, p, projects) {
+  MailApp.sendEmail({
+    to,
+    subject: `${p.title} is live on Bricolage`,
+    body: `Hey ${p.first},\n\nThank you for submitting your project. It just looks cool, like a designer created it.\n\n` +
+      `Here is your project link:\n${p.link}\n\n` +
+      "Show some love to your project and your friends' projects: like them, leave a comment and follow your fellow creators.\n\n" +
+      "Identify. Solve. Learn.\n\nBest regards,\nDev from the Design Team",
+    htmlBody: liveHtml(fetchText(SITE + "email/live.html?v=" + Date.now()), p, projects),
+  });
+}
+
+function fetchText(url) {
+  return UrlFetchApp.fetch(url).getContentText();
+}
+
+// The projects on the site, in sheet order. Ids are made the same way as in js/sheet.js.
+function liveProjects(csv) {
+  const [header, ...rows] = Utilities.parseCsv(csv);
+  const names = header.map((h) => h.trim().toLowerCase());
+  const col = (r, start) => (r[names.findIndex((n) => n.startsWith(start))] || "").trim();
+  const used = new Set();
+  return rows.filter((r) => col(r, "show").toLowerCase() === "yes" && col(r, "project name")).map((r) => {
+    const title = col(r, "project name");
+    let id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    for (let n = 2; used.has(id); n++) id = id.replace(/-\d+$/, "") + "-" + n;
+    used.add(id);
+    const photo = col(r, "images").split(/[,\n]/)[0].trim();
+    const student = col(r, "student name");
+    return { id, title, student, first: student.split(" ")[0], grade: col(r, "grade") + col(r, "section"),
+      link: SITE + "#project/" + id, photo: /^https?:/.test(photo) ? photo : SITE + encodeURI(photo) };
+  });
+}
+
+function liveHtml(template, p, projects) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const fill = (html, x) => html.replace(/{{([A-Z0-9]+)}}/g, (m, k) => (k in x ? x[k] : m));
+  const words = (x) => ({ PROJECT: esc(x.title), STUDENT: esc(x.student), FIRST: esc(x.first),
+    GRADE: esc(x.grade).replace(" ", "&nbsp;"), LINK: esc(x.link), PHOTO: esc(x.photo) });
+
+  const tile = template.match(/<!--TILE([\s\S]*?)TILE-->/)[1].trim();
+  const cols = ["", "", ""];
+  projects.slice(-9).reverse().forEach((x, i) => { cols[i % 3] += fill(tile, words(x)); });
+
+  const isFirst = projects.filter((x) => x.student === p.student && x.grade === p.grade).length < 2;
+  const [img, w, h, alt] = isFirst
+    ? ["live-first", 459, 100, "You've submitted your first project."]
+    : ["live-another", 427, 100, "You've submitted another project."];
+  const headline = `<img src="${SITE}email/images/${img}.png" width="${w}" height="${h}" alt="${alt}" ` +
+    `style="display:block; width:100%; max-width:${w}px; height:auto; border:0;">`;
+
+  // The notes (comments) in the template aren't sent, except the Outlook ones.
+  const page = template.replace(/<!--(?!\[if)[\s\S]*?-->/g, "").trim();
+  return fill(page, Object.assign(words(p),
+    { HEADLINE: headline, COUNT: projects.length, COL1: cols[0], COL2: cols[1], COL3: cols[2] }));
 }
 
 /* ===== Likes, comments, nominations and follows =====
