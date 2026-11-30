@@ -171,9 +171,10 @@ function mailLive(to, p, projects) {
   MailApp.sendEmail({
     to,
     subject: `${p.title} is live on Bricolage`,
-    body: `Hey ${p.first},\n\nThank you for submitting your project. It just looks cool, like a designer created it.\n\n` +
-      `Here is your project link:\n${p.link}\n\n` +
-      "Show some love to your project and your friends' projects: like them, leave a comment and follow your fellow creators.\n\n" +
+    body: `Hey ${p.first},\n\nYour ${nth(p, projects)} project is live. Thank you for sharing it with us. ` +
+      `It looks so cool, you'd think a designer made it. And one did: you.\n\n` +
+      `Here's your link. Show it off:\n${p.link}\n\n` +
+      "Show some love to your project and your friends' too: like it, leave a comment and follow your fellow creators.\n\n" +
       "Identify. Solve. Learn.\n\nBest regards,\nDev from the Design Team",
     htmlBody: liveHtml(fetchText(SITE + "email/live.html?v=" + Date.now()), p, projects),
   });
@@ -201,6 +202,11 @@ function liveProjects(csv) {
   });
 }
 
+// "first" for a student's first project on the site, "new" after that.
+function nth(p, projects) {
+  return projects.filter((x) => x.student === p.student && x.grade === p.grade).length < 2 ? "first" : "new";
+}
+
 function liveHtml(template, p, projects) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fill = (html, x) => html.replace(/{{([A-Z0-9]+)}}/g, (m, k) => (k in x ? x[k] : m));
@@ -211,17 +217,10 @@ function liveHtml(template, p, projects) {
   const cols = ["", "", ""];
   projects.slice(-9).reverse().forEach((x, i) => { cols[i % 3] += fill(tile, words(x)); });
 
-  const isFirst = projects.filter((x) => x.student === p.student && x.grade === p.grade).length < 2;
-  const [img, w, h, alt] = isFirst
-    ? ["live-first", 459, 100, "You've submitted your first project."]
-    : ["live-another", 427, 100, "You've submitted another project."];
-  const headline = `<img src="${SITE}email/images/${img}.png" width="${w}" height="${h}" alt="${alt}" ` +
-    `style="display:block; width:100%; max-width:${w}px; height:auto; border:0;">`;
-
   // The notes (comments) in the template aren't sent, except the Outlook ones.
   const page = template.replace(/<!--(?!\[if)[\s\S]*?-->/g, "").trim();
   return fill(page, Object.assign(words(p),
-    { HEADLINE: headline, COUNT: projects.length, COL1: cols[0], COL2: cols[1], COL3: cols[2] }));
+    { NTH: nth(p, projects), COUNT: projects.length, COL1: cols[0], COL2: cols[1], COL3: cols[2] }));
 }
 
 /* ===== Likes, comments, nominations and follows =====

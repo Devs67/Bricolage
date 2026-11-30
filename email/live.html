@@ -10,6 +10,7 @@
     Same look as launch.html: tables and inline styles, big headlines as images (email/images/live-*).
     It's a template: sendLive() in apps-script/submit.gs fills in the {{WORDS}} from the project's
     row in the sheet and sends it. The email lives on the site, so a change pushed here is what gets sent.
+    {{NTH}} is "first" for a student's first project and "new" after that; it picks the images too.
     {{COL1}} to {{COL3}} are the newest projects, each one a copy of the TILE at the bottom.
   -->
   <style>
@@ -25,13 +26,12 @@
       .col-c { width: 100% !important; clear: both !important; padding: 0 !important; }
       .col-c .tile { float: left !important; width: 50% !important; box-sizing: border-box !important; padding-left: 8px !important; padding-right: 8px !important; }
       .lede { font-size: 19px !important; }
-      .to-left { text-align: left !important; }
     }
   </style>
 </head>
 <body style="margin:0; padding:0;">
   <!-- Preview line shown next to the subject in the inbox -->
-  <div style="display:none; max-height:0; overflow:hidden; opacity:0;">Hooray! {{PROJECT}} is up for the whole school to see.</div>
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0;">Hooray! {{PROJECT}} is on the wall for the whole school to see.</div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
@@ -43,7 +43,7 @@
           <!-- Header -->
           <tr>
             <td style="padding:0;">
-              <a href="{{LINK}}" style="display:block;"><img src="https://bricolagebysis.com/email/images/live-hooray.gif" width="1000" height="380" alt="Hip hip, hooray! Your project is on the wall." style="display:block; width:100%; max-width:1000px; height:auto; border:0;"></a>
+              <a href="{{LINK}}" style="display:block;"><img src="https://bricolagebysis.com/email/images/live-hooray-{{NTH}}.gif" width="1000" height="380" alt="Hip hip, hooray! Your {{NTH}} project is on the wall." style="display:block; width:100%; max-width:1000px; height:auto; border:0;"></a>
             </td>
           </tr>
 
@@ -54,9 +54,9 @@
                 <tr>
                   <td class="stack stack-gap" width="56%" valign="middle" style="padding:0 28px 0 0;">
                     <p style="margin:0 0 20px; font-size:26px; line-height:1.3;">Hey <b>{{FIRST}}</b>,</p>
-                    <h1 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;">{{HEADLINE}}</h1>
-                    <p class="lede" style="margin:24px 0 0; font-size:21px; line-height:1.5; color:#4A4F57;">Thank you for submitting your project. It just looks cool, like a designer created it.</p>
-                    <p style="margin:32px 0 10px; font-size:18px; line-height:1.5;">Here is your project link:</p>
+                    <h1 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-{{NTH}}.png" width="460" height="128" alt="Your {{NTH}} project is live." style="display:block; width:100%; max-width:460px; height:auto; border:0;"></h1>
+                    <p class="lede" style="margin:24px 0 0; font-size:21px; line-height:1.5; color:#4A4F57;">Thank you for sharing it with us. It looks so cool, you'd think a designer made it. And one did:&nbsp;<b style="color:#15171C;">you.</b></p>
+                    <p style="margin:32px 0 10px; font-size:18px; line-height:1.5;">Here's your link. Show it off:</p>
                     <a class="btn" href="{{LINK}}" style="display:inline-block; padding:18px 34px; background:#F28C38; border-radius:999px; font-family:Arial, Helvetica, sans-serif; font-size:18px; line-height:1.2; font-weight:bold; color:#15171C; text-decoration:none;">See {{PROJECT}} &rarr;</a>
                     <p style="margin:16px 0 0; font-family:'Courier New', Courier, monospace; font-size:13px; line-height:1.5; word-break:break-all;"><a href="{{LINK}}" style="color:#1E5A45; text-decoration:underline;">{{LINK}}</a></p>
                   </td>
@@ -71,45 +71,32 @@
           <!-- 2. Show some love -->
           <tr>
             <td class="px" bgcolor="#15171C" style="padding:72px 64px 72px; background-color:#15171C; color:#ECEEE9;">
-              <h2 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-love.png" width="764" height="195" alt="Show some love to your project and your friends' projects." style="display:block; width:100%; max-width:764px; height:auto; border:0;"></h2>
+              <h2 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-love-{{NTH}}.png" width="723" height="195" alt="Show some love to your {{NTH}} project and your friends' too." style="display:block; width:100%; max-width:723px; height:auto; border:0;"></h2>
               <div style="height:22px; line-height:22px; font-size:0;">&nbsp;</div>
-              <img src="https://bricolagebysis.com/email/images/live-how.png" width="300" height="44" alt="Here is how you can:" style="display:block; width:100%; max-width:300px; height:auto; border:0;">
+              <img src="https://bricolagebysis.com/email/images/live-how.png" width="172" height="44" alt="Here's how:" style="display:block; width:100%; max-width:172px; height:auto; border:0;">
               <div style="height:30px; line-height:30px; font-size:0;">&nbsp;</div>
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="stack stack-gap" width="33%" valign="top" style="padding:0 24px 0 0;"><img src="https://bricolagebysis.com/email/images/live-like.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Like</b> your project and your friends' projects.</p></td>
-                  <td class="stack stack-gap" width="33%" valign="top" style="padding:0 12px;"><img src="https://bricolagebysis.com/email/images/live-comment.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Leave a comment.</b> Tell them what you liked.</p></td>
-                  <td class="stack" width="33%" valign="top" style="padding:0 0 0 24px;"><img src="https://bricolagebysis.com/email/images/live-follow.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Follow</b> your fellow creators.</p></td>
+                  <td class="stack stack-gap" width="33%" valign="top" style="padding:0 24px 0 0;"><img src="https://bricolagebysis.com/email/images/live-like.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Like it.</b> Tap the heart on your project, then on your friends'.</p></td>
+                  <td class="stack stack-gap" width="33%" valign="top" style="padding:0 12px;"><img src="https://bricolagebysis.com/email/images/live-comment.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Leave a comment.</b> Tell them what you loved and why.</p></td>
+                  <td class="stack" width="33%" valign="top" style="padding:0 0 0 24px;"><img src="https://bricolagebysis.com/email/images/live-follow.png" width="66" height="60" alt="" style="display:block; width:66px; height:auto; border:0;"><p style="margin:14px 0 0; font-size:19px; line-height:1.45; color:#ECEEE9;"><b>Follow your fellow creators.</b> Cheer them on.</p></td>
                 </tr>
               </table>
-              <p style="margin:36px 0 0; font-size:16px; line-height:1.55; color:#A7ADB4;">Open any project, scroll down and sign in with your school Google account.<br>Comments and follows show up once the design team approves them.</p>
+              <p style="margin:36px 0 0; font-size:16px; line-height:1.55; color:#A7ADB4;">To start, open any project, scroll down and sign in with your school Google account.<br>Comments and follows appear once the design team approves them.</p>
             </td>
           </tr>
 
-          <!-- 3. Identify. Solve. Learn. -->
-          <tr>
-            <td class="px" bgcolor="#C9E4D3" style="padding:68px 64px 60px; background-color:#C9E4D3; color:#15171C;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td class="stack stack-gap" width="62%" valign="bottom" style="padding:0 28px 0 0;"><h2 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-end.png" width="500" height="319" alt="Identify. Solve. Learn." style="display:block; width:100%; max-width:500px; height:auto; border:0;"></h2></td>
-                  <td class="stack" width="38%" valign="bottom"><p class="to-left" style="margin:0 0 24px; text-align:right; font-size:19px; line-height:1.5; color:#15171C;">Best regards,<br><b style="color:#A94E08;">Dev</b> from the Design Team</p></td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- 4. Projects so far -->
+          <!-- 3. Projects so far -->
           <tr>
             <td class="px-wall" bgcolor="#1E5A45" style="padding:64px 52px 56px; background-color:#1E5A45; color:#ECEEE9; background-image:url('https://bricolagebysis.com/email/images/mat.png');">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="stack stack-gap" valign="bottom" style="padding:0 12px;">
+                  <td valign="bottom" style="padding:0 12px;">
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                       <td valign="middle" style="padding:0 18px 0 0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:84px; line-height:1; color:#F28C38;">{{COUNT}}</td>
                       <td valign="middle"><h2 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:22px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-sofar.png" width="340" height="85" alt="projects on Bricolage so far." style="display:block; width:100%; max-width:340px; height:auto; border:0;"></h2></td>
                     </tr></table>
                   </td>
-                  <td class="stack to-left" align="right" valign="bottom" style="padding:0 12px 12px; text-align:right; white-space:nowrap;"><a href="https://bricolagebysis.com/#projects" style="font-size:18px; font-weight:bold; color:#C9E4D3; text-decoration:underline;">See them all &rarr;</a></td>
                 </tr>
               </table>
               <div style="height:34px; line-height:34px; font-size:0;">&nbsp;</div>
@@ -118,6 +105,21 @@
                   <td class="col col-half" width="33%" valign="top" style="padding:0 12px;">{{COL1}}</td><td class="col col-half" width="33%" valign="top" style="padding:0 12px;">{{COL2}}</td><td class="col col-c" width="33%" valign="top" style="padding:0 12px;">{{COL3}}</td>
                 </tr>
               </table>
+              <p style="margin:22px 0 0; text-align:center;"><a class="btn" href="https://bricolagebysis.com/#projects" style="display:inline-block; padding:20px 44px; background:#F28C38; border-radius:999px; font-family:Arial, Helvetica, sans-serif; font-size:20px; line-height:1.2; font-weight:bold; color:#15171C; text-decoration:none;">See them all &rarr;</a></p>
+            </td>
+          </tr>
+
+          <!-- 4. Identify. Solve. Learn. -->
+          <tr>
+            <td class="px" bgcolor="#C9E4D3" style="padding:68px 64px 60px; background-color:#C9E4D3; color:#15171C;">
+              <h2 style="margin:0; font-family:'Arial Black', Arial, Helvetica, sans-serif; font-weight:900; font-size:28px; line-height:1.1;"><img src="https://bricolagebysis.com/email/images/live-end.png" width="500" height="319" alt="Identify. Solve. Learn." style="display:block; width:100%; max-width:500px; height:auto; border:0;"></h2>
+            </td>
+          </tr>
+
+          <!-- Sign-off -->
+          <tr>
+            <td class="px" bgcolor="#ECEEE9" style="padding:56px 64px 20px; background-color:#ECEEE9; color:#15171C;">
+              <p style="margin:0; font-size:20px; line-height:1.5; color:#15171C;">Best regards,<br><b style="color:#A94E08;">Dev</b> from the Design Team</p>
             </td>
           </tr>
 
