@@ -18,8 +18,10 @@
     const logged = /(github[.]io|bricolagebysis[.]com)$/.test(location.hostname)
       ? fetch(SUBMIT_URL, { method: "POST", body: JSON.stringify({ scan: source }), keepalive: true })
       : Promise.resolve();
+    // "I've got a project ready" in the launch email goes straight to the submit form.
+    const next = source === "launch-ready" ? "submit.html" : "./";
     // Don't keep anyone waiting more than 1.5s if Google is slow.
-    Promise.race([logged, new Promise((r) => setTimeout(r, 1500))]).finally(() => location.replace("./"));
+    Promise.race([logged, new Promise((r) => setTimeout(r, 1500))]).finally(() => location.replace(next));
   </script>
 </body>
 </html>
