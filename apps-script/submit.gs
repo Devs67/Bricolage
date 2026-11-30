@@ -24,8 +24,11 @@
 const SUBJECT = "Bricolage submission";
 const NEW_LABEL = "Bricolage/To review";
 
-// Form field → label in the email. Labels match the column names in the sheet.
+// Form field → label in the email. Labels match the column names in the sheet,
+// except the school email: it's only for telling the student their project is live,
+// and never goes in the sheet or on the site. Keep it first.
 const FIELDS = [
+  ["email", "School email"],
   ["project", "Project name"],
   ["student", "Student name"],
   ["grade", "Grade"],
@@ -53,6 +56,9 @@ function doPost(e) {
     const get = (k, max = 1500) => String(d[k] || "").trim().slice(0, max);
     const missing = REQUIRED.filter((k) => !get(k));
     if (missing.length) return reply({ ok: false, error: "Missing: " + missing.join(", ") });
+    const email = get("email");
+    if (email && !(/^[^\s@]+@[^\s@]+$/.test(email) && email.toLowerCase().endsWith("@" + SCHOOL_DOMAIN)))
+      return reply({ ok: false, error: "Not a school email" });
 
     const photos = (d.photos || []).slice(0, 6).map((b64, i) =>
       Utilities.newBlob(Utilities.base64Decode(b64), "image/jpeg", `photo-${i + 1}.jpg`));

@@ -48,7 +48,8 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4Asqq
     e.preventDefault();
     if (!form.checkValidity()) {
       form.reportValidity();
-      return say("Please fill in the fields marked *.", true);
+      const email = form.elements.email;
+      return say(email.value && !email.validity.valid ? "Please use your @sis.edu.in school email." : "Please fill in the fields marked *.", true);
     }
     if (!SUBMIT_URL) return say("The form isn't switched on yet — please talk to your design facilitator.", true);
 

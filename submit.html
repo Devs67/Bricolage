@@ -74,6 +74,10 @@
           <span>Student name *</span>
           <input name="student" required maxlength="80" placeholder="First name + initial, e.g. Aanya S.">
         </label>
+        <label class="field field--wide">
+          <span>School email * <small>only used to tell you when your project is live · never shown on the site</small></span>
+          <input name="email" type="email" required maxlength="120" autocomplete="email" pattern="[^\s@]+@sis\.edu\.in" title="Your @sis.edu.in email" placeholder="name@sis.edu.in">
+        </label>
         <label class="field">
           <span>Grade *</span>
           <select name="grade" required>
