@@ -47,8 +47,12 @@
     @keyframes pop { from { opacity: 0; transform: scale(0.6); } }
     h1 { animation: pop 0.4s 0.74s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
     #note { animation: show 0.4s 1.1s both; }
+    #count { min-height: 46px; margin-top: 20px; font-size: 20px; color: #ECEEE9; }
+    #count.on { animation: show 0.4s 1.1s both; }
+    #count b { display: inline-block; margin-right: 6px; font: 900 44px/1 Anybody, "Arial Black", sans-serif; color: #F28C38; vertical-align: -5px; }
+    #count b.bump { animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
     @media (prefers-reduced-motion: reduce) {
-      .stage, .hand--l, .hand--r, .hand text, h1, #note { animation: none; }
+      .stage, .hand--l, .hand--r, .hand text, h1, #note, #count.on, #count b.bump { animation: none; }
       .hand--l { transform: translateX(4%) rotate(-5deg); }
       .hand--r { transform: translateX(-4%) rotate(5deg); }
       .burst path { animation: none; }
@@ -70,6 +74,7 @@
     <h1>High five!</h1>
     <p id="note">Counting it…</p>
   </div>
+  <p id="count"><b></b><span></span></p>
   <button id="again" type="button" hidden>Try again</button>
   <script>
     // The high five in the launch email opens this page. It adds a "launch-like" row to the
@@ -79,6 +84,11 @@
     const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4AsqqtmYTbNVsz2iVX9F7Pt5xjaEbhGKn9CmbL6LHpPEP340_zGN/exec";
     const KEY = "bricolage-email-high-five";
     const live = /(github[.]io|bricolagebysis[.]com)$/.test(location.hostname);
+    // The live total on the page comes from the same counter service as the site's likes, which sends
+    // every new high five to the pages that are open. If it's down, the total just doesn't show.
+    // BEFORE is the high fives already in the sheet when this was added, from the first send to students.
+    const BEFORE = 9;
+    const counter = (action) => `https://abacus.jasoncameron.dev/${action}/bricolage-sis-design/${live ? "email-high-fives" : "email-high-fives-test"}`;
     const heading = document.querySelector("h1");
     const note = document.getElementById("note");
     const again = document.getElementById("again");
@@ -87,6 +97,28 @@
       heading.textContent = "High five counted!";
       note.textContent = "Thank you. You can close this tab.";
     };
+
+    const count = document.getElementById("count");
+    const showCount = (n) => {
+      const [num, words] = count.children;
+      const changed = num.textContent && num.textContent !== String(BEFORE + n);
+      num.textContent = BEFORE + n;
+      words.textContent = "high fives so far";
+      count.classList.add("on");
+      if (changed) { num.classList.remove("bump"); void num.offsetWidth; num.classList.add("bump"); }
+    };
+    // A high five is added to the total only after the sheet has counted it
+    async function liveCount(add) {
+      if (add) {
+        try {
+          const r = await fetch(counter("hit"), { keepalive: true });
+          if (r.ok) showCount((await r.json()).value);
+        } catch {}
+      }
+      new EventSource(counter("stream")).onmessage = (e) => {
+        try { showCount(JSON.parse(e.data).value); } catch {}
+      };
+    }
 
     async function send() {
       again.hidden = true;
@@ -98,6 +130,7 @@
         }
         try { localStorage.setItem(KEY, "1"); } catch {}
         thanks();
+        liveCount(true);
       } catch {
         note.textContent = "That didn't go through. Check your internet and try again.";
         again.hidden = false;
@@ -107,7 +140,7 @@
     again.addEventListener("click", send);
     let counted = false;
     try { counted = localStorage.getItem(KEY) === "1"; } catch {}
-    if (counted) thanks(); else send();
+    if (counted) { thanks(); liveCount(false); } else send();
   </script>
 </body>
 </html>
