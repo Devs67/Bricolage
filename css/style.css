@@ -1676,6 +1676,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-top: 1.5px solid var(--ink);
 }
 .field { display: grid; gap: 6px; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.field[hidden] { display: none; }
 .field--wide { grid-column: 1 / -1; }
 .field > span, .field legend, .field label > span {
   padding: 0;
@@ -1699,10 +1700,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .field textarea { resize: vertical; }
 .field input[type="file"] { font: inherit; font-size: 15px; }
-.field--check { grid-template-columns: auto 1fr; align-items: start; align-content: center; gap: 10px; }
-.field--check > span { text-transform: none; letter-spacing: 0; font-family: var(--f-body); font-size: 15px; color: var(--ink); }
-.field--check input, .choice input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--mat); }
-.choices { display: flex; gap: 20px; padding-top: 8px; }
+.choice input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--mat); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-top: 8px; }
 .choice { display: inline-flex; gap: 8px; align-items: center; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .thumbs img { width: 88px; height: 88px; object-fit: cover; border: 1.5px solid var(--ink); }

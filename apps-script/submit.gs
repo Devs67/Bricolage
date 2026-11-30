@@ -26,7 +26,7 @@ const NEW_LABEL = "Bricolage/To review";
 
 // Form field → label in the email. Labels match the column names in the sheet,
 // except the school email: it's only for telling the student their project is live,
-// and never goes in the sheet or on the site. Keep it first.
+// and never goes in the sheet or on the site. Keep it first. The subject has no column either.
 const FIELDS = [
   ["email", "School email"],
   ["project", "Project name"],
@@ -41,6 +41,7 @@ const FIELDS = [
   ["madeWith", "Made with"],
   ["link", "App / website / video link"],
   ["studentLed", "Student-led"],
+  ["subject", "Subject (if made for an SA)"],
   ["steps", "How it works (one step per line)"],
   ["unit", "Unit (optional)"],
 ];

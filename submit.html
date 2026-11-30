@@ -131,9 +131,16 @@
           <span>Unit (for teachers)</span>
           <input name="unit" maxlength="120">
         </label>
-        <label class="field field--check">
-          <input type="checkbox" name="studentLed" value="Yes">
-          <span>Student-led — I made this out of my own interest, not as classwork</span>
+        <fieldset class="field field--wide">
+          <legend>Why did you make it? *</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="studentLed" value="No" required> For a subject SA (summative assessment)</label>
+            <label class="choice"><input type="radio" name="studentLed" value="Yes"> Out of my own interest</label>
+          </div>
+        </fieldset>
+        <label class="field field--wide" id="subject-field" hidden>
+          <span>Which subject? *</span>
+          <input name="subject" required disabled maxlength="60" placeholder="e.g. Design">
         </label>
 
         <div class="field field--wide">

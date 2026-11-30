@@ -17,6 +17,16 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4Asqq
   const status = document.getElementById("status");
   const send = document.getElementById("send");
 
+  // "Which subject?" is only asked when the project was made for a subject SA.
+  const subjectField = document.getElementById("subject-field");
+  const askSubject = (on) => {
+    subjectField.hidden = !on;
+    form.elements.subject.disabled = !on; // a disabled field isn't required or sent
+  };
+  form.addEventListener("change", (e) => {
+    if (e.target.name === "studentLed") askSubject(e.target.value === "No");
+  });
+
   const say = (msg, isError = false) => {
     status.textContent = msg;
     status.classList.toggle("form__status--error", isError);
@@ -58,7 +68,6 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4Asqq
     try {
       const data = {};
       new FormData(form).forEach((v, k) => { if (k !== "photos") data[k] = String(v).trim(); });
-      data.studentLed = data.studentLed ? "Yes" : "No";
 
       const files = [...photos.files].slice(0, MAX_PHOTOS);
       try {
@@ -73,6 +82,7 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxXl2Wk31XvgT2H4Asqq
       if (!out.ok) throw new Error(out.error || "The form couldn't be sent.");
 
       form.reset();
+      askSubject(false);
       thumbs.innerHTML = "";
       say("Sent! The design team will check it, and it will appear on the site once it's approved.");
     } catch (err) {
