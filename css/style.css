@@ -517,6 +517,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
   animation: fade 0.6s ease 3.1s forwards;
 }
 
+/* Like this website: sits next to the button, no sign-in needed */
+.hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: clamp(28px, 4vw, 48px); }
+.hero__actions .btn-more { margin-top: 0; }
+.site-like { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+.site-like[hidden] { display: none; }
+.site-like__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  font-family: var(--f-display);
+  font-variation-settings: "wdth" 100, "wght" 700;
+  font-size: 18px;
+}
+.site-like__btn b { font-family: var(--f-mono); font-weight: 500; font-size: 15px; }
+.site-like__btn.is-liked .site-like__heart { color: #C8352A; }
+.site-like__btn[aria-disabled="true"] { cursor: default; }
+.site-like__note { font-family: var(--f-mono); font-size: 13px; color: var(--mat-print); }
+
 /* MYP / DP — written straight onto the mat with a paint marker.
    They sit inside the DESIGN heading: MYP above its end, DP just below it. */
 .sticker {

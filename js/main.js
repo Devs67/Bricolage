@@ -484,4 +484,51 @@
     count(visits, key, 5, "bricolage-counted", "1");
     count($("#visits-today"), `${key}-${today}`, 3, "bricolage-counted-day", today);
   }
+
+  /* ---------- "Like this website" (same counter service as the visits) ----------
+     Anyone can like, no sign-in. The browser remembers how many likes it has given, up to 3. */
+  const siteLike = $("#site-like");
+  if (siteLike) {
+    const MAX_LIKES = 3;
+    const STORE = "bricolage-site-likes";
+    const live = /(github[.]io|bricolagebysis[.]com)$/.test(location.hostname);
+    const likeURL = (action) => `https://abacus.jasoncameron.dev/${action}/bricolage-sis-design/${live ? "site-likes" : "site-likes-test"}`;
+    const btn = $(".site-like__btn", siteLike);
+    const note = $(".site-like__note", siteLike);
+    let given = 0; // only used if the browser blocks storage
+    const myLikes = () => { try { return Number(localStorage.getItem(STORE)) || 0; } catch { return given; } };
+    const saveLikes = (n) => { given = n; try { localStorage.setItem(STORE, n); } catch {} };
+    let total = 0;
+    let sending = false;
+
+    const showLikes = (problem = "") => {
+      const n = myLikes();
+      $(".site-like__count", siteLike).textContent = total;
+      $(".site-like__heart", siteLike).textContent = n ? "♥" : "♡";
+      $(".site-like__text", siteLike).textContent = n >= MAX_LIKES ? "Thank you!" : "Like this website";
+      note.textContent = problem || (n ? `You've liked it ${n} of ${MAX_LIKES} times` : "");
+      btn.classList.toggle("is-liked", n > 0);
+      btn.setAttribute("aria-disabled", String(n >= MAX_LIKES));
+    };
+
+    btn.addEventListener("click", async () => {
+      const n = myLikes();
+      if (sending || n >= MAX_LIKES) return showLikes();
+      sending = true;
+      let problem = "";
+      try {
+        const r = await fetch(likeURL("hit"));
+        if (!r.ok) throw new Error(r.status);
+        total = (await r.json()).value;
+        saveLikes(n + 1);
+      } catch { problem = "That didn't go through — try again in a moment."; }
+      sending = false;
+      showLikes(problem);
+    });
+
+    fetch(likeURL("get"))
+      .then((r) => (r.ok ? r.json() : r.status === 404 ? { value: 0 } : Promise.reject(r.status))) // 404 = no likes yet
+      .then((d) => { total = d.value; siteLike.hidden = false; showLikes(); })
+      .catch(() => {});
+  }
 })();
