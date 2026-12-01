@@ -54,6 +54,7 @@ function doPost(e) {
     if (d.action) return reply(social(d));
     if (d.liveEmail) return reply(sendLive(d));
     if (d.website) return reply({ ok: true }); // hidden field only bots fill in
+    if (d.feedback) return reply(saveFeedback(d.feedback));
 
     if (d.video && !["mp4", "webm"].includes(d.video.ext)) return reply({ ok: false, error: "Not a video" });
     const get = (k, max = 1500) => String(d[k] || "").trim().slice(0, max);
@@ -379,6 +380,28 @@ function change(ss, d, user) {
     return;
   }
   return "Unknown action";
+}
+
+// The goodbye popup (js/feedback.js): one row per answer in the "Feedback" tab, no email.
+function saveFeedback(f) {
+  const get = (k, max) => plain(String(f[k] || "").trim().slice(0, max));
+  if (!get("liked", 40)) return { ok: false, error: "Missing answer" };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = socialSheet();
+    let sheet = ss.getSheetByName("Feedback");
+    if (!sheet) {
+      sheet = ss.insertSheet("Feedback");
+      sheet.appendRow(["Time", "Name", "Liked the site?", "Feedback"]);
+      sheet.getRange(1, 1, 1, 4).setFontWeight("bold");
+      sheet.setFrozenRows(1);
+    }
+    sheet.appendRow([new Date(), get("name", 60), get("liked", 40), get("text", 600)]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
 }
 
 // Adds the student's row for this key, or removes it if it's already there (like / unlike).
