@@ -498,22 +498,36 @@
     let given = 0; // only used if the browser blocks storage
     const myLikes = () => { try { return Number(localStorage.getItem(STORE)) || 0; } catch { return given; } };
     const saveLikes = (n) => { given = n; try { localStorage.setItem(STORE, n); } catch {} };
-    let total = 0;
+    let total = ""; // stays blank if the counter can't be reached
     let sending = false;
+    let noteTimer;
 
+    // Phones: the menu is at the bottom, so the button goes in the header instead
+    const phone = matchMedia("(max-width: 760px)");
+    const place = () => (phone.matches ? $(".dept").before(siteLike) : $(".menu").append(siteLike));
+    phone.addEventListener("change", place);
+    place();
+
+    // The note shows for a few seconds after a click, so it doesn't sit over the page
+    const sayLikes = (problem) => {
+      showLikes(problem || `You've liked it ${myLikes()} of ${MAX_LIKES} times`);
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => (note.textContent = ""), 4000);
+    };
     const showLikes = (problem = "") => {
       const n = myLikes();
       $(".site-like__count", siteLike).textContent = total;
       $(".site-like__heart", siteLike).textContent = n ? "♥" : "♡";
-      $(".site-like__text", siteLike).textContent = n >= MAX_LIKES ? "Thank you!" : "Like this website";
-      note.textContent = problem || (n ? `You've liked it ${n} of ${MAX_LIKES} times` : "");
+      $(".site-like__text", siteLike).textContent = n >= MAX_LIKES ? "Liked" : "Like";
+      note.textContent = problem;
       btn.classList.toggle("is-liked", n > 0);
       btn.setAttribute("aria-disabled", String(n >= MAX_LIKES));
     };
 
     btn.addEventListener("click", async () => {
       const n = myLikes();
-      if (sending || n >= MAX_LIKES) return showLikes();
+      if (sending) return;
+      if (n >= MAX_LIKES) return sayLikes();
       sending = true;
       let problem = "";
       try {
@@ -523,12 +537,14 @@
         saveLikes(n + 1);
       } catch { problem = "That didn't go through — try again in a moment."; }
       sending = false;
-      showLikes(problem);
+      sayLikes(problem);
     });
 
+    siteLike.hidden = false;
+    showLikes();
     fetch(likeURL("get"))
       .then((r) => (r.ok ? r.json() : r.status === 404 ? { value: 0 } : Promise.reject(r.status))) // 404 = no likes yet
-      .then((d) => { total = d.value; siteLike.hidden = false; showLikes(); })
+      .then((d) => { total = d.value; showLikes(note.textContent); })
       .catch(() => {});
   }
 })();

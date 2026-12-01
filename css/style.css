@@ -168,8 +168,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .menu--ready .ml::before { animation: none; }
 .menu--ready a:hover .ml::after { animation: print 0.3s steps(5) calc(var(--j) * 0.035s) backwards; }
 .menu--ready a:hover .ml::before { animation: nozzle 0.3s steps(5) calc(var(--j) * 0.035s); }
+@media (min-width: 1001px) and (max-width: 1439px) {
+  .menu a { padding: 16px 12px; }
+}
 @media (min-width: 761px) and (max-width: 1000px) {
-  .menu a { font-size: 11px; padding: 16px 10px; }
+  .menu a { font-size: 11px; padding: 16px 8px; }
 }
 
 /* Design Team: each team member's name rolls up into the block,
@@ -517,27 +520,45 @@ button { font: inherit; color: inherit; cursor: pointer; }
   animation: fade 0.6s ease 3.1s forwards;
 }
 
-/* Like this website: sits next to the button, no sign-in needed */
-.hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: clamp(28px, 4vw, 48px); }
-.hero__actions .btn-more { margin-top: 0; }
-.site-like { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+/* Like this website: sits beside the menu and stays with it while scrolling, no sign-in needed */
+.site-like { position: absolute; left: calc(100% + 20px); top: -1.5px; bottom: -1.5px; }
 .site-like[hidden] { display: none; }
 .site-like__btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  background: var(--paper);
+  gap: 9px;
+  height: 100%;
+  padding: 0 16px;
+  background: var(--marker);
   color: var(--ink);
-  border: 0;
+  border: 1.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
   font-family: var(--f-display);
   font-variation-settings: "wdth" 100, "wght" 700;
   font-size: 18px;
+  white-space: nowrap;
 }
-.site-like__btn b { font-family: var(--f-mono); font-weight: 500; font-size: 15px; }
-.site-like__btn.is-liked .site-like__heart { color: #C8352A; }
+.site-like__heart { color: #C8352A; font-size: 26px; line-height: 1; animation: heartbeat 0.9s ease 1.5s 2; }
+.site-like__btn b { font-family: var(--f-mono); font-weight: 500; font-size: 16px; }
 .site-like__btn[aria-disabled="true"] { cursor: default; }
-.site-like__note { font-family: var(--f-mono); font-size: 13px; color: var(--mat-print); }
+.site-like__note { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); padding: 7px 11px; background: var(--ink); color: var(--paper); font-family: var(--f-mono); font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.site-like__note:empty { display: none; }
+@keyframes heartbeat { 30% { transform: scale(1.35); } 60% { transform: scale(0.95); } }
+/* Small screens: just the heart and the number */
+@media (max-width: 1199px) {
+  .site-like__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Tablets: no room beside the menu, so it hangs just under it */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .site-like { left: 50%; top: calc(100% + 9px); bottom: auto; transform: translateX(-50%); height: 36px; }
+}
+/* Phones: the menu is at the bottom, so this moves into the header, between the logo and Design Team */
+@media (max-width: 760px) {
+  .site-like { position: relative; left: 0; top: 0; bottom: auto; height: 39px; }
+  .site-like__btn { padding: 0 12px; gap: 7px; box-shadow: 3px 3px 0 var(--ink); }
+  .site-like__heart { font-size: 22px; }
+}
+@media (max-width: 350px) { .site-like__count { display: none; } }
 
 /* MYP / DP — written straight onto the mat with a paint marker.
    They sit inside the DESIGN heading: MYP above its end, DP just below it. */
@@ -836,9 +857,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
 @media (hover: hover) { .tab:hover:not([aria-selected="true"]) { background: var(--paper); } }
 /* Laptops and tablets: when this bar sticks, the tabs stay to the left of the menu floating at the top centre */
-@media (min-width: 761px) and (max-width: 1439px) {
+@media (min-width: 761px) and (max-width: 1599px) {
   .tabs { max-width: calc(50vw - var(--gutter) - 219px); }
-  .tab { padding: 8px 11px; }
+  .tab { padding: 8px 9px; }
+}
+@media (min-width: 1001px) and (max-width: 1599px) {
+  .tabs { max-width: calc(50vw - var(--gutter) - 241px); }
 }
 
 .chips {
