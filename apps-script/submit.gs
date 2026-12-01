@@ -144,7 +144,8 @@ function setup() {
   The email is email/live.html from the site, filled in from the project's row in the sheet.
 
   Set up once: pick "startLiveEmails" in the function menu at the top, click Run and allow the
-  permissions Google asks for. From then on it checks every 10 minutes.
+  permissions Google asks for. From then on it checks every 10 minutes. The same check moves
+  submission, comment and follow emails out of your inbox and under the Bricolage labels.
   To see the email yourself first: pick "testLive" and click Run.
 
   The daily Claude review can also send it, with { liveEmail: student's address, project: id, key },
@@ -154,6 +155,22 @@ const SITE = "https://bricolagebysis.com/";
 const PROJECTS_CSV = "https://docs.google.com/spreadsheets/d/1nfndCiDsoo7IYA96H_1E5rf7iFPwzxvn5BN9xu2u8PI/gviz/tq?tqx=out:csv&sheet=Projects";
 
 const EMAILED_LABEL = "Bricolage/Student emailed";
+
+// Comment and follow emails (see notify below) go under this label, out of the inbox.
+const SOCIAL_LABEL = "Bricolage/Comments & follows";
+
+function fileSocial() {
+  try {
+    const label = GmailApp.getUserLabelByName(SOCIAL_LABEL) || GmailApp.createLabel(SOCIAL_LABEL);
+    GmailApp.search('from:me in:inbox {subject:"Bricolage: new comment to approve" subject:"Bricolage: follow request to approve"}', 0, 50)
+      .forEach((t) => {
+        t.addLabel(label);
+        t.moveToArchive();
+      });
+  } catch (err) {
+    console.warn(err); // never block the student emails over this
+  }
+}
 
 function startLiveEmails() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "emailLive")
@@ -166,6 +183,8 @@ function startLiveEmails() {
 // Emails the student of every approved or published submission that is now on the site, once.
 // The address is the "School email" on the form, so submissions without one are left alone.
 function emailLive() {
+  fileSubmissions();
+  fileSocial();
   const lock = LockService.getUserLock();
   if (!lock.tryLock(1000)) return;
   try {
