@@ -529,7 +529,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: 9px;
   height: 100%;
   padding: 0 16px;
-  background: var(--marker);
+  background: var(--paper);
   color: var(--ink);
   border: 1.5px solid var(--ink);
   box-shadow: 4px 4px 0 var(--ink);
