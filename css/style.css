@@ -1668,6 +1668,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .social__signin p { margin: 0; flex: 1 1 240px; }
 .social__gbtn { min-height: 40px; }
+.social__stay { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; }
+.social__stay input { width: 18px; height: 18px; margin: 0; accent-color: var(--mat); }
+.social__stay small { font-size: 13px; color: var(--ink-soft); }
 .social__title { margin-top: 28px; }
 .social__comments { display: grid; gap: 10px; max-width: 70ch; margin: 12px 0 0; padding: 0; list-style: none; }
 .social__comments li { padding: 12px 14px; background: var(--paper-2); border-left: 3px solid var(--mat); }

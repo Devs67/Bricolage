@@ -21,7 +21,8 @@ window.SOCIAL = (() => {
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TOKEN = "bricolage-google-token";
 
-  // The sign-in token lasts about an hour; after that the student signs in again.
+  // Google's sign-in token lasts about an hour; after that the student signs in again. With "Keep me
+  // signed in" ticked, the script swaps it for its own one (see stayToken in submit.gs) that lasts longer.
   const expired = (t) => {
     try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000 < Date.now() + 60e3; }
     catch { return true; }
@@ -35,6 +36,7 @@ window.SOCIAL = (() => {
   let current = null;  // { el, p } — the project pop-up that's open
   let note = "";       // a message under the buttons
   let busy = false;
+  let stay = false;    // "Keep me signed in" is ticked
   let draft = "";      // a comment being written, kept while it's sent (and if sending fails)
 
   async function call(body) {
@@ -64,7 +66,10 @@ window.SOCIAL = (() => {
           keep(r.credential);
           note = "";
           busy = true; render();
-          try { await call({ action: "load" }); } catch (e) { note = e.message; }
+          try {
+            const out = await call({ action: "load", stay });
+            if (out.stay) keep(out.stay);
+          } catch (e) { note = e.message; }
           busy = false; render();
         },
       });
@@ -109,7 +114,8 @@ window.SOCIAL = (() => {
       <p class="social__note${note && !busy ? " social__note--error" : ""}" aria-live="polite">${busy ? "Saving…" : esc(note)}</p>
       ${data.user
         ? `<p class="social__who">Signed in as ${esc(data.user.name)} · <button type="button" data-do="signout">Sign out</button></p>`
-        : `<div class="social__signin"><p>Sign in with your school Google account to like, nominate, follow or comment.</p><div class="social__gbtn"></div></div>`}
+        : `<div class="social__signin"><p>Sign in with your school Google account to like, nominate, follow or comment.</p><div class="social__gbtn"></div>
+            <label class="social__stay"><input type="checkbox"${stay ? " checked" : ""}> Keep me signed in <small>not on a shared computer</small></label></div>`}
 
       <p class="sheet__best-label social__title">Comments${comments.length ? ` (${comments.length})` : ""}</p>
       ${comments.length
@@ -164,6 +170,10 @@ window.SOCIAL = (() => {
       call({ action: "load" }).then(render, () => {});
     } else if (what === "follow") act({ action: "follow", student: p.student });
     else act({ action: what, project: p.id });
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.closest(".social__stay")) stay = e.target.checked;
   });
 
   document.addEventListener("input", (e) => {

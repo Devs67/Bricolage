@@ -349,7 +349,9 @@ function social(d) {
       lock.releaseLock();
     }
   }
-  return Object.assign({ ok: true }, summary(ss, user));
+  const out = Object.assign({ ok: true }, summary(ss, user));
+  if (user && d.stay && !String(d.token).startsWith("stay.")) out.stay = stayToken(user);
+  return out;
 }
 
 // One change from a signed-in student. Returns an error message, or nothing if it worked.
@@ -418,9 +420,35 @@ function summary(ss, user) {
   return out;
 }
 
+// "Keep me signed in": after a Google sign-in the student's browser gets a token from us that works for
+// STAY_DAYS. It's signed with a secret kept in this script, so it can't be made up or changed.
+// To sign everyone out: Project Settings → Script properties → delete STAY_SECRET.
+const STAY_DAYS = 90;
+
+function stayToken(user) {
+  const exp = Math.floor(Date.now() / 1000) + STAY_DAYS * 86400;
+  const body = Utilities.base64EncodeWebSafe(JSON.stringify(Object.assign({ exp }, user)), Utilities.Charset.UTF_8);
+  return ["stay", body, staySign(body)].join(".");
+}
+
+function staySign(body) {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("STAY_SECRET")) props.setProperty("STAY_SECRET", Utilities.getUuid() + Utilities.getUuid());
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, props.getProperty("STAY_SECRET")));
+}
+
+// Returns { email, name } for one of our own tokens that is genuine and hasn't run out, else null.
+function stayedIn(token) {
+  const [, body, sign] = token.split(".");
+  if (!body || sign !== staySign(body)) return null;
+  const { exp, email, name } = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString("UTF-8"));
+  return exp * 1000 > Date.now() ? { email, name } : null;
+}
+
 // Checks the Google sign-in token with Google. Returns { email, name } for a school account, else null.
 function signedIn(token) {
   if (!CLIENT_ID || !SCHOOL_DOMAIN) return null;
+  if (String(token).startsWith("stay.")) return stayedIn(String(token));
   const cache = CacheService.getScriptCache();
   const key = "t" + Utilities.base64EncodeWebSafe(
     Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token)));
