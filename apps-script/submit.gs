@@ -1,7 +1,7 @@
 /*
   Bricolage — submission form mailer (Google Apps Script).
   The form on submit.html sends each submission here; this emails it to you
-  with the photos attached. Submissions aren't saved to Google Drive.
+  with the photos (and video) attached. Submissions aren't saved to Google Drive.
   It also counts QR code scans (see logScan below) in a "Bricolage QR scans" sheet,
   and saves likes, comments, nominations and follows (see "Likes, comments…" below).
 
@@ -55,6 +55,7 @@ function doPost(e) {
     if (d.liveEmail) return reply(sendLive(d));
     if (d.website) return reply({ ok: true }); // hidden field only bots fill in
 
+    if (d.video && !["mp4", "webm"].includes(d.video.ext)) return reply({ ok: false, error: "Not a video" });
     const get = (k, max = 1500) => String(d[k] || "").trim().slice(0, max);
     const missing = REQUIRED.filter((k) => !get(k));
     if (missing.length) return reply({ ok: false, error: "Missing: " + missing.join(", ") });
@@ -65,16 +66,17 @@ function doPost(e) {
     const photos = (d.photos || []).slice(0, 6).map((b64, i) =>
       Utilities.newBlob(Utilities.base64Decode(b64), "image/jpeg", `photo-${i + 1}.jpg`));
     if (!photos.length) return reply({ ok: false, error: "No photos" });
+    const videos = d.video ? [Utilities.newBlob(Utilities.base64Decode(d.video.data), "video/" + d.video.ext, "video-1." + d.video.ext)] : [];
 
     const subject = `${SUBJECT}: ${get("project", 120)} — ${get("student", 80)}, ${get("grade", 10)}${get("section", 2)}`;
     const body = FIELDS.map(([k, label]) => `${label}:\n${get(k) || "—"}`).join("\n\n") +
-      `\n\nPhotos: ${photos.length} attached`;
+      `\n\nPhotos: ${photos.length} attached` + (videos.length ? "\nVideo: 1 attached" : "");
 
     MailApp.sendEmail({
       to: Session.getEffectiveUser().getEmail(),
       subject,
       body,
-      attachments: photos,
+      attachments: photos.concat(videos),
       name: "Bricolage website",
     });
     fileSubmissions();
@@ -117,8 +119,8 @@ function fileSubmissions() {
   }
 }
 
-// The daily Claude review fetches a submission's photos here, using the key from setup().
-// It only ever returns photos from "Bricolage submission" emails, or from emails
+// The daily Claude review fetches a submission's photos and video here, using the key from setup().
+// It only ever returns attachments from "Bricolage submission" emails, or from emails
 // you have labelled "Bricolage/Approved" yourself (e.g. a student who emailed you directly).
 const APPROVED_LABEL = "Bricolage/Approved";
 
@@ -129,7 +131,11 @@ function doGet(e) {
   const msg = GmailApp.getMessageById(p.id);
   const approved = msg && msg.getThread().getLabels().some((l) => l.getName() === APPROVED_LABEL);
   if (!msg || (msg.getSubject().indexOf(SUBJECT) !== 0 && !approved)) return reply({ ok: false, error: "Not a submission" });
-  return reply({ ok: true, photos: msg.getAttachments().map((a) => Utilities.base64Encode(a.getBytes())) });
+  const isVideo = (a) => /\.(mp4|m4v|mov|webm)$/i.test(a.getName());
+  const get = (files) => files.map((a) => Utilities.base64Encode(a.getBytes()));
+  const files = msg.getAttachments();
+  return reply({ ok: true, photos: get(files.filter((a) => !isVideo(a))), videos: get(files.filter(isVideo)),
+    videoNames: files.filter(isVideo).map((a) => a.getName()) });
 }
 
 // Run once by hand: makes the photo key and prints it in the log.
@@ -274,7 +280,7 @@ function liveProjects(csv) {
     let id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     for (let n = 2; used.has(id); n++) id = id.replace(/-\d+$/, "") + "-" + n;
     used.add(id);
-    const photo = col(r, "images").split(/[,\n]/)[0].trim();
+    const photo = col(r, "images").split(/[,\n]/).map((s) => s.trim()).find((s) => !/\.(mp4|m4v|mov|webm)$/i.test(s)) || "";
     const student = col(r, "student name");
     return { id, title, student, first: student.split(" ")[0], grade: col(r, "grade") + col(r, "section"),
       link: SITE + "#project/" + id, photo: /^https?:/.test(photo) ? photo : SITE + encodeURI(photo) };

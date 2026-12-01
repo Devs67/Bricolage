@@ -375,14 +375,19 @@
   const sheetBody = $("#sheet-body");
   const sheetInner = $(".sheet__inner");
 
+  const photoHTML = (src, title, n) => `<img src="${esc(src)}" alt="${esc(title)}, photo ${n}">`;
+  const videoHTML = (src, title) => `<video src="${esc(src)}" controls playsinline preload="metadata" aria-label="${esc(title)}, video"></video>`;
+
   function sheetHTML(p) {
     const imgs = p.images || [];
+    const vids = p.videos || [];
     const media = imgs.length
-      ? `<img src="${esc(imgs[0])}" alt="${esc(p.title)}, photo 1" id="sheet-img">`
-      : placeholder(p);
-    const thumbs = imgs.length > 1
-      ? `<div class="sheet__thumbs">${imgs
+      ? photoHTML(imgs[0], p.title, 1)
+      : vids.length ? videoHTML(vids[0], p.title) : placeholder(p);
+    const thumbs = imgs.length + vids.length > 1
+      ? `<div class="sheet__thumbs" data-title="${esc(p.title)}">${imgs
           .map((src, i) => `<button data-src="${esc(src)}" data-n="${i + 1}" aria-label="Show photo ${i + 1}" aria-current="${i === 0}"><img src="${esc(src)}" alt=""></button>`)
+          .concat(vids.map((src, i) => `<button data-src="${esc(src)}" data-video aria-label="Play the video" aria-current="${!imgs.length && i === 0}"><video src="${esc(src)}" preload="metadata" muted playsinline></video></button>`))
           .join("")}</div>`
       : "";
     const links = (p.links || []).length
@@ -442,9 +447,12 @@
   sheetBody.addEventListener("click", (e) => {
     const t = e.target.closest(".sheet__thumbs button");
     if (!t) return;
-    const img = $("#sheet-img");
-    img.src = t.dataset.src;
-    img.alt = img.alt.replace(/photo \d+$/, `photo ${t.dataset.n}`);
+    const { src, n } = t.dataset;
+    const { title } = t.parentElement.dataset;
+    const isVideo = "video" in t.dataset;
+    const media = $(".sheet__media", sheetBody);
+    media.innerHTML = isVideo ? videoHTML(src, title) : photoHTML(src, title, n);
+    if (isVideo) media.firstChild.play().catch(() => {}); // if blocked, the play button is there
     $$(".sheet__thumbs button", sheetBody).forEach((b) => b.setAttribute("aria-current", String(b === t)));
   });
 
@@ -452,6 +460,7 @@
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
   sheet.addEventListener("close", () => {
     if (lenis) lenis.start();
+    $$("video", sheetBody).forEach((v) => v.pause());
     if (location.hash.startsWith("#project/")) history.replaceState(null, "", location.pathname + location.search);
   });
 

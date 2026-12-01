@@ -59,6 +59,9 @@ window.SHOWCASE_READY = (async () => {
         const start = parseInt(year, 10);
         const g = GRADES.indexOf(grade);
         const link = col(r, "app");
+        // Videos are listed with the photos in the Images column.
+        const media = list(col(r, "images"), /[,\n]/);
+        const isVideo = (src) => /\.(mp4|m4v|mov|webm)$/i.test(src);
 
         return {
           id,
@@ -74,7 +77,8 @@ window.SHOWCASE_READY = (async () => {
           problem: col(r, "description"),
           designedFor: col(r, "designed for"),
           tools: list(col(r, "made with")),
-          images: list(col(r, "images"), /[,\n]/).map(driveImage),
+          images: media.filter((src) => !isVideo(src)).map(driveImage),
+          videos: media.filter(isVideo),
           links: link ? [{ label: col(r, "button text") || "Open it", url: link }] : [],
           studentLed: yes(col(r, "student-led")),
           steps: list(col(r, "how it works"), /\n/),
