@@ -140,13 +140,73 @@ function setup() {
 }
 
 /* ===== "Your project is live" email =====
-  The daily Claude review sends { liveEmail: student's address, project: id, key } once a project
-  is on the site. The email is email/live.html from the site, filled in from the project's row in
-  the sheet, so nothing else can be sent this way, and only to school addresses.
-  To see it yourself first: pick "testLive" in the function menu at the top and click Run.
+  Goes to the student by itself once a project you approved is on the site (see emailLive below).
+  The email is email/live.html from the site, filled in from the project's row in the sheet.
+
+  Set up once: pick "startLiveEmails" in the function menu at the top, click Run and allow the
+  permissions Google asks for. From then on it checks every 10 minutes.
+  To see the email yourself first: pick "testLive" and click Run.
+
+  The daily Claude review can also send it, with { liveEmail: student's address, project: id, key },
+  for projects that didn't come through the form. Only to school addresses.
 */
 const SITE = "https://bricolagebysis.com/";
 const PROJECTS_CSV = "https://docs.google.com/spreadsheets/d/1nfndCiDsoo7IYA96H_1E5rf7iFPwzxvn5BN9xu2u8PI/gviz/tq?tqx=out:csv&sheet=Projects";
+
+const EMAILED_LABEL = "Bricolage/Student emailed";
+
+function startLiveEmails() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "emailLive")
+    .forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("emailLive").timeBased().everyMinutes(10).create();
+  emailLive();
+  console.log("On: students are emailed when their project goes live.");
+}
+
+// Emails the student of every approved or published submission that is now on the site, once.
+// The address is the "School email" on the form, so submissions without one are left alone.
+function emailLive() {
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    const emailed = GmailApp.getUserLabelByName(EMAILED_LABEL) || GmailApp.createLabel(EMAILED_LABEL);
+    const threads = GmailApp.search(
+      "{label:bricolage-approved label:bricolage-published} -label:bricolage-student-emailed newer_than:60d", 0, 100);
+    const found = threads.map((thread) => Object.assign({ thread }, submission(thread))).filter((x) => x.to);
+    if (!found.length) return;
+
+    const projects = liveProjects(fetchText(PROJECTS_CSV));
+    found.forEach(({ thread, to, title, first }) => {
+      const p = projects.find((x) => same(x.title, title) && same(x.first, first));
+      if (!p || UrlFetchApp.fetch(p.photo, { muteHttpExceptions: true }).getResponseCode() !== 200) return;
+      thread.addLabel(emailed); // first, so a problem here can never email a student twice
+      try {
+        if (!GmailApp.search(`in:sent to:${to} subject:"${p.title} is live on Bricolage"`, 0, 1).length)
+          mailLive(to, p, projects);
+      } catch (err) {
+        thread.removeLabel(emailed); // tried again next time
+        console.warn(err);
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Capitals, spaces and punctuation don't matter.
+function same(a, b) {
+  const letters = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return letters(a) === letters(b);
+}
+
+// The student's address, project and first name, from a form submission that has a school email.
+function submission(thread) {
+  const msg = thread.getMessages()[0];
+  const m = msg.getSubject().indexOf(SUBJECT + ":") === 0 && msg.getPlainBody().replace(/\r/g, "")
+    .match(/^School email:\n([^\s@,;]+@[^\s@,;]+)\n\nProject name:\n(.+)\n\nStudent name:\n(\S+)/);
+  if (!m || !m[1].toLowerCase().endsWith("@" + SCHOOL_DOMAIN) || /^TEST /.test(m[2])) return {};
+  return { to: m[1], title: m[2], first: m[3] };
+}
 
 function sendLive(d) {
   const key = PropertiesService.getScriptProperties().getProperty("PHOTO_KEY");
