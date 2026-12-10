@@ -240,10 +240,14 @@ function sendLive(d) {
   const to = String(d.liveEmail).trim();
   if (!/^[^\s@,;]+@[^\s@,;]+$/.test(to) || !to.toLowerCase().endsWith("@" + SCHOOL_DOMAIN))
     return { ok: false, error: "Not a school email" };
+  // Optional: a teacher to copy in (school addresses only).
+  const cc = d.cc ? String(d.cc).trim() : "";
+  if (cc && (!/^[^\s@,;]+@[^\s@,;]+$/.test(cc) || !cc.toLowerCase().endsWith("@" + SCHOOL_DOMAIN)))
+    return { ok: false, error: "CC is not a school email" };
   const projects = liveProjects(fetchText(PROJECTS_CSV));
   const p = projects.find((x) => x.id === d.project);
   if (!p) return { ok: false, error: "Project not on the site: " + d.project };
-  mailLive(to, p, projects);
+  mailLive(to, p, projects, cc);
   return { ok: true };
 }
 
@@ -253,9 +257,10 @@ function testLive() {
   mailLive(Session.getEffectiveUser().getEmail(), projects[projects.length - 1], projects);
 }
 
-function mailLive(to, p, projects) {
+function mailLive(to, p, projects, cc) {
   MailApp.sendEmail({
     to,
+    ...(cc ? { cc } : {}),
     subject: `${p.title} is live on Bricolage`,
     body: `Hey ${p.first},\n\nYour ${nth(p, projects)} project is live. Thank you for sharing it with us. ` +
       `It looks so cool, you'd think a designer made it. And one did: you.\n\n` +
