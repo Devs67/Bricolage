@@ -203,7 +203,7 @@ function emailLive() {
 
     const projects = liveProjects(fetchText(PROJECTS_CSV));
     found.forEach(({ thread, to, title, first }) => {
-      const p = projects.find((x) => same(x.title, title) && same(x.first, first));
+      const p = projects.find((x) => same(x.title, title) && letters(x.student).startsWith(letters(first)));
       if (!p || UrlFetchApp.fetch(p.photo, { muteHttpExceptions: true }).getResponseCode() !== 200) return;
       thread.addLabel(emailed); // first, so a problem here can never email a student twice
       try {
@@ -221,8 +221,30 @@ function emailLive() {
 
 // Capitals, spaces and punctuation don't matter.
 function same(a, b) {
-  const letters = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   return letters(a) === letters(b);
+}
+
+function letters(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// The teacher named in the project's Teacher column, looked up in the "Teachers" tab of the
+// likes & comments sheet (column A: the names students write, comma-separated; column B: email).
+// Titles like Ms., Mr. and sir don't matter. Not you: you send the email anyway.
+function teacherEmail(name) {
+  const words = (s) => " " + s.toLowerCase().replace(/[^a-z]+/g, " ")
+    .replace(/\b(ms|mr|mrs|miss|sir|maam|ma am|madam|dr|teacher)\b/g, " ").replace(/\s+/g, " ").trim() + " ";
+  const field = words(name || "");
+  if (!field.trim()) return "";
+  const tab = socialSheet().getSheetByName("Teachers");
+  if (!tab) return "";
+  const me = Session.getEffectiveUser().getEmail().toLowerCase();
+  for (const [names, email] of tab.getDataRange().getValues().slice(1)) {
+    const e = String(email).trim().toLowerCase();
+    if (!e.endsWith("@" + SCHOOL_DOMAIN) || e === me) continue;
+    if (String(names).split(",").some((n) => words(n).trim() && field.includes(words(n)))) return e;
+  }
+  return "";
 }
 
 // The student's address, project and first name, from a form submission that has a school email.
@@ -247,6 +269,7 @@ function sendLive(d) {
   const projects = liveProjects(fetchText(PROJECTS_CSV));
   const p = projects.find((x) => x.id === d.project);
   if (!p) return { ok: false, error: "Project not on the site: " + d.project };
+  if (d.dryRun) return { ok: true, dryRun: true, to, cc: liveCc(to, p, cc), hello: p.first }; // nothing is sent
   mailLive(to, p, projects, cc);
   return { ok: true };
 }
@@ -257,7 +280,13 @@ function testLive() {
   mailLive(Session.getEffectiveUser().getEmail(), projects[projects.length - 1], projects);
 }
 
-function mailLive(to, p, projects, cc) {
+// Copy in the project's teacher (and any extra school address given), never the student twice.
+function liveCc(to, p, extra) {
+  return [...new Set([extra, teacherEmail(p.teacher)].filter((e) => e && e.toLowerCase() !== to.toLowerCase()))].join(",");
+}
+
+function mailLive(to, p, projects, extra) {
+  const cc = liveCc(to, p, extra);
   MailApp.sendEmail({
     to,
     ...(cc ? { cc } : {}),
@@ -288,7 +317,9 @@ function liveProjects(csv) {
     used.add(id);
     const photo = col(r, "images").split(/[,\n]/).map((s) => s.trim()).find((s) => !/\.(mp4|m4v|mov|webm)$/i.test(s)) || "";
     const student = col(r, "student name");
-    return { id, title, student, first: student.split(" ")[0], grade: col(r, "grade") + col(r, "section"),
+    const group = /,|&|\band\b/i.test(student); // a group project: greet them all
+    return { id, title, student, first: group ? student : student.split(" ")[0], teacher: col(r, "teacher"),
+      grade: col(r, "grade") + col(r, "section"),
       link: SITE + "#project/" + id, photo: /^https?:/.test(photo) ? photo : SITE + encodeURI(photo) };
   });
 }
