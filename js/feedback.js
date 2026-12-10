@@ -1,8 +1,9 @@
 /*
   The goodbye popup: asks visitors for their name, whether they liked the site, and any feedback.
-  Browsers don't let a site show its own popup once a tab is being closed, so it opens just before:
-  on a computer when the mouse leaves through the top of the page (towards the tabs), on a phone
-  when the visitor reaches the end of the page. At most once every 30 days per browser.
+  It opens when the visitor presses back (phone or computer), on a computer when the mouse leaves
+  through the top of the page (towards the tabs and the close button), and on a phone at the end of
+  the page. Browsers don't let a site show its own popup once a tab is being closed.
+  At most once every 30 days per browser; after it, back works as normal.
   Answers are saved by apps-script/submit.gs, in the "Feedback" tab of the likes & comments sheet.
 */
 (() => {
@@ -17,10 +18,11 @@
   const start = Date.now();
   let shown = false;
 
-  function open() {
-    if (shown || Date.now() - start < MIN_SECONDS * 1000) return;
+  // Returns true if it opened. fromBack: the visitor pressed back, which counts as being on the page long enough.
+  function open(fromBack) {
+    if (shown || (!fromBack && Date.now() - start < MIN_SECONDS * 1000)) return false;
     // Never over an open project (someone may be signing in or commenting) or while typing.
-    if (document.querySelector("dialog[open]") || document.activeElement?.matches("input, textarea, select")) return;
+    if (document.querySelector("dialog[open]") || document.activeElement?.matches("input, textarea, select")) return false;
     shown = true;
     try { localStorage.setItem(STORE, Date.now()); } catch {}
 
@@ -62,7 +64,10 @@
     document.body.append(box);
     box.showModal();
 
-    box.addEventListener("close", () => box.remove());
+    box.addEventListener("close", () => {
+      box.remove();
+      if (fromBack) history.back(); // carry on where they were going
+    });
     box.addEventListener("click", (e) => {
       if (e.target === box || e.target.closest("[data-bye]")) box.close();
     });
@@ -92,7 +97,23 @@
       form.remove();
       setTimeout(() => box.close(), 6000);
     });
+    return true;
   }
+
+  // Back button: once the visitor has tapped or clicked something (browsers ignore this step
+  // otherwise), one extra step goes into the history, so the first back press lands here instead of leaving.
+  const arm = () => {
+    removeEventListener("click", arm, true);
+    removeEventListener("keydown", arm, true);
+    if (shown) return;
+    history.replaceState({ ...history.state, byeBase: true }, "");
+    history.pushState({ bye: true }, "");
+  };
+  addEventListener("click", arm, true);
+  addEventListener("keydown", arm, true);
+  addEventListener("popstate", () => {
+    if (history.state?.byeBase && !open(true)) history.back(); // already asked, or busy: just go back
+  });
 
   if (matchMedia("(hover: hover)").matches) {
     document.documentElement.addEventListener("mouseleave", (e) => { if (e.clientY <= 0) open(); });
