@@ -32,14 +32,60 @@ window.SOCIAL = (() => {
   if (token && expired(token)) token = null;
   const keep = (t) => { token = t; try { t ? localStorage.setItem(TOKEN, t) : localStorage.removeItem(TOKEN); } catch {} };
 
-  let data = null;     // the latest answer from the script: counts, comments, and what this student has done
+  // The script takes a few seconds to answer, so taps show straight away and are saved in the background,
+  // one after another. If saving fails, the tap is undone and a message says so.
+  // The last answer is kept in the browser, so counts and comments show at once next time. What this
+  // student has done only shows again for the same sign-in, so on a shared computer nobody sees someone else's.
+  const CACHE = "bricolage-social";
+  let saved = null;    // the latest answer from the script: counts, comments, and what this student has done
+  let savedFor = null; // the sign-in that answer was for
+  try { ({ out: saved, who: savedFor } = JSON.parse(localStorage.getItem(CACHE)) || {}); } catch {}
+  let pending = [];    // taps not saved yet, shown on top of `saved`
+  let data = null;     // what's on screen: `saved` with the pending taps added
+  let queue = Promise.resolve();
   let current = null;  // { el, p } — the project pop-up that's open
   let note = "";       // a message under the buttons
   let busy = false;
   let stay = false;    // "Keep me signed in" is ticked
   let draft = "";      // a comment being written, kept while it's sent (and if sending fails)
 
+  // A tap, added to a copy of the counts the way the script will save it
+  function apply(d, op) {
+    const m = d.mine;
+    if (op.action === "like" || op.action === "nominate") {
+      const key = op.action === "like" ? "likes" : "nominations";
+      const had = m[key].includes(op.project);
+      m[key] = had ? m[key].filter((id) => id !== op.project) : m[key].concat(op.project);
+      d[key][op.project] = Math.max(0, (d[key][op.project] || 0) + (had ? -1 : 1));
+    } else if (op.action === "follow") {
+      const was = m.follows[op.student];
+      if (was) delete m.follows[op.student]; else m.follows[op.student] = "requested";
+      if (was === "following") d.followers[op.student] = Math.max(0, (d.followers[op.student] || 0) - 1);
+    } else if (op.action === "comment") {
+      (d.comments[op.project] = d.comments[op.project] || []).push({ name: d.user.name, text: op.text, time: op.time, pending: true });
+    }
+  }
+  // Counts and approved comments only, without anything of this student's
+  function everyone(d) {
+    d.user = null;
+    d.mine = null;
+    for (const id in d.comments) d.comments[id] = d.comments[id].filter((c) => !c.pending);
+    return d;
+  }
+  function remember() {
+    try { localStorage.setItem(CACHE, JSON.stringify({ out: saved, who: savedFor })); } catch {}
+  }
+  function refresh() {
+    if (!saved) { data = null; return; }
+    data = JSON.parse(JSON.stringify(saved));
+    if (!token || savedFor !== token) everyone(data);
+    data.mine = data.mine || { likes: [], nominations: [], follows: {} };
+    if (data.user) pending.forEach((op) => apply(data, op));
+  }
+  refresh();
+
   async function call(body) {
+    const sentWith = token;
     const res = await fetch(SOCIAL_URL, { method: "POST", body: JSON.stringify({ ...body, token }) });
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || "Something went wrong — please try again.");
@@ -47,11 +93,17 @@ window.SOCIAL = (() => {
       keep(null);
       note = `Please sign in with your school account${SCHOOL_DOMAIN ? ` (…@${SCHOOL_DOMAIN})` : ""}.`;
     }
-    data = out;
+    // A load that finishes while taps are being saved would hide them, so the tap's own answer is used instead
+    if (body.action !== "load" || !pending.length) {
+      saved = out;
+      savedFor = out.stay || sentWith;
+      remember();
+    }
+    refresh();
     return out;
   }
 
-  const ready = call({ action: "load" }).catch(() => { note = "Likes and comments couldn't be loaded right now."; });
+  const ready = call({ action: "load" }).catch(() => { if (!data) note = "Likes and comments couldn't be loaded right now."; });
 
   // Google's sign-in script, loaded only when this is switched on.
   const google = new Promise((resolve) => {
@@ -68,7 +120,7 @@ window.SOCIAL = (() => {
           busy = true; render();
           try {
             const out = await call({ action: "load", stay });
-            if (out.stay) keep(out.stay);
+            if (out.stay) { keep(out.stay); refresh(); }
           } catch (e) { note = e.message; }
           busy = false; render();
         },
@@ -84,6 +136,8 @@ window.SOCIAL = (() => {
   function render() {
     if (!current) return;
     const { el, p } = current;
+    const box = document.activeElement; // keep the cursor in the comment box when this redraws
+    const typing = el.contains(box) && box.name === "text" ? [box.selectionStart, box.selectionEnd] : null;
     if (!data) {
       el.innerHTML = `<p class="social__who">${esc(note || "Loading likes and comments…")}</p>`;
       return;
@@ -131,6 +185,11 @@ window.SOCIAL = (() => {
           <small>Comments appear once the design team approves them.</small>
         </form>` : ""}`;
 
+    if (typing && el.querySelector(".social__form textarea")) {
+      const box = el.querySelector(".social__form textarea");
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(...typing);
+    }
     const gbtn = el.querySelector(".social__gbtn");
     if (gbtn) google.then((id) => id.renderButton(gbtn, { theme: "outline", size: "large", text: "signin_with" }));
   }
@@ -138,7 +197,7 @@ window.SOCIAL = (() => {
   async function act(body) {
     if (data && data.user && (!token || expired(token))) {
       keep(null);
-      data = { ...data, user: null };
+      refresh();
       note = "Your sign-in ran out — please sign in again.";
       render();
       return;
@@ -148,12 +207,23 @@ window.SOCIAL = (() => {
       render();
       return;
     }
-    busy = true; note = ""; render();
-    try {
-      await call(body);
-      if (body.action === "comment") draft = "";
-    } catch (e) { note = e.message; }
-    busy = false; render();
+    const op = { ...body, time: Date.now() };
+    pending.push(op);
+    if (op.action === "comment") draft = "";
+    note = "";
+    refresh(); render();
+    queue = queue.then(async () => {
+      try {
+        await call(op);
+      } catch (e) {
+        note = op.action === "comment" ? "Your comment wasn't sent — it's back in the box. Please try again."
+          : op.action === "follow" ? "Your follow wasn't saved — please try again."
+          : `Your ${op.action === "like" ? "like" : "nomination"} wasn't saved — please try again.`;
+        if (op.action === "comment" && !draft) draft = op.text;
+      }
+      pending = pending.filter((x) => x !== op);
+      refresh(); render();
+    });
   }
 
   document.addEventListener("click", (e) => {
@@ -164,9 +234,10 @@ window.SOCIAL = (() => {
     if (what === "signout") {
       keep(null);
       window.google?.accounts.id.disableAutoSelect();
-      data = { ...data, user: null, mine: null };
+      pending = [];
+      if (saved) { saved = everyone(saved); savedFor = null; remember(); }
       note = "";
-      render();
+      refresh(); render();
       call({ action: "load" }).then(render, () => {});
     } else if (what === "follow") act({ action: "follow", student: p.student });
     else act({ action: what, project: p.id });

@@ -12,6 +12,19 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+  // Project photos are shown from the smaller copies tools/shrink-photos.ps1 makes in assets/photos/
+  // ("card" for cards and thumbnails, "full" for the big photo), and from the original if there's no copy yet.
+  const photo = (src, size, attrs = "") => {
+    const small = /^assets\/projects\//.test(src)
+      ? src.replace(/^assets\/projects\//, `assets/photos/${size}/`).replace(/(\.jpg)?$/i, ".jpg")
+      : src;
+    return `<img src="${esc(small)}"${small !== src ? ` data-orig="${esc(src)}"` : ""} ${attrs}>`;
+  };
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.tagName === "IMG" && img.dataset.orig) { img.src = img.dataset.orig; delete img.dataset.orig; }
+  }, true);
+
   /* ---------- Smooth scroll ---------- */
   let lenis = null;
   if (!reduce && window.Lenis) {
@@ -229,7 +242,7 @@
 
   const cardHTML = (p) => {
     const media = p.images && p.images.length
-      ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">`
+      ? photo(p.images[0], "card", 'alt="" loading="lazy"')
       : placeholder(p);
     return `<li class="card" style="view-transition-name: c-${esc(p.id)}">
       <button class="card__btn js-open" data-id="${esc(p.id)}">
@@ -289,7 +302,7 @@
   const ring = `<svg viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path d="M14,30 C18,12 52,5 82,8 C108,11 118,28 112,45 C105,62 62,68 34,62 C12,57 4,44 12,28 C18,17 34,11 54,9"/></svg>`;
   const featHTML = (p, led = false) => {
     const media = p.images && p.images.length
-      ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">`
+      ? photo(p.images[0], "card", 'alt="" loading="lazy"')
       : placeholder(p);
     const kind = [p.category, p.type].filter(Boolean).map(esc).join(" · ");
     const line = led ? p.problem : p.why || p.problem;
@@ -375,7 +388,7 @@
   const sheetBody = $("#sheet-body");
   const sheetInner = $(".sheet__inner");
 
-  const photoHTML = (src, title, n) => `<img src="${esc(src)}" alt="${esc(title)}, photo ${n}">`;
+  const photoHTML = (src, title, n) => photo(src, "full", `alt="${esc(title)}, photo ${n}"`);
   const videoHTML = (src, title) => `<video src="${esc(src)}" controls playsinline preload="metadata" aria-label="${esc(title)}, video"></video>`;
 
   function sheetHTML(p) {
@@ -386,7 +399,7 @@
       : vids.length ? videoHTML(vids[0], p.title) : placeholder(p);
     const thumbs = imgs.length + vids.length > 1
       ? `<div class="sheet__thumbs" data-title="${esc(p.title)}">${imgs
-          .map((src, i) => `<button data-src="${esc(src)}" data-n="${i + 1}" aria-label="Show photo ${i + 1}" aria-current="${i === 0}"><img src="${esc(src)}" alt=""></button>`)
+          .map((src, i) => `<button data-src="${esc(src)}" data-n="${i + 1}" aria-label="Show photo ${i + 1}" aria-current="${i === 0}">${photo(src, "card", 'alt=""')}</button>`)
           .concat(vids.map((src, i) => `<button data-src="${esc(src)}" data-video aria-label="Play the video" aria-current="${!imgs.length && i === 0}"><video src="${esc(src)}" preload="metadata" muted playsinline></video></button>`))
           .join("")}</div>`
       : "";
